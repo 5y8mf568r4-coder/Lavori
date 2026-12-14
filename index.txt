@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="it"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Allenamento">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon.png">
+<style>html{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Allenamento in casa</title>
+<meta name="claude:search" content="App in italiano con allenamenti a corpo libero da fare a casa, timer guidato di lavoro e recupero, serie di giorni consecutivi e promemoria giornaliero da aggiungere al calendario.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: una colonna da telefono; scheda del giorno in testa, timer a tutto schermo */
+:root{--bg:#eef2f5;--card:#fff;--fg:#14222e;--muted:#566774;--line:#d3dde4;--acc:#1f4fd8;--on:#fff;--go:#c7f03c;--ongo:#14222e;--rest:#ffd9a8;
+--disp:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Barlow',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e161d;--card:#17232d;--fg:#eaf1f5;--muted:#9db0bd;--line:#2b3b47;--acc:#7da2ff;--on:#0e161d;--rest:#6b4317;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e161d;--card:#17232d;--fg:#eaf1f5;--muted:#9db0bd;--line:#2b3b47;--acc:#7da2ff;--on:#0e161d;--rest:#6b4317;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:520px;margin:0 auto;padding-block:20px 32px;display:grid;gap:16px}
+h1,h2{font-family:var(--disp);margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:2.3rem}h2{font-size:1.5rem}
+p{margin:0}.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;padding:8px 14px;font-weight:500}
+button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+button.big{background:var(--go);color:var(--ongo);border:0;font:700 1.35rem var(--disp);min-height:56px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+ol{margin:0;padding:0;list-style:none}
+li{border-top:1px solid var(--line)}
+summary{display:flex;justify-content:space-between;gap:12px;padding:10px 0;cursor:pointer;font-weight:600}
+li p{padding:0 0 10px;color:var(--muted)}
+.stat{display:flex;align-items:baseline;gap:8px}
+.stat b{font:700 2.6rem var(--disp);font-variant-numeric:tabular-nums}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:.85rem;font-variant-numeric:tabular-nums}
+.cal span{padding:7px 0;border-radius:8px;border:1px solid var(--line)}
+.cal .h{border:0;color:var(--muted);padding:0}
+.cal .done{background:var(--go);color:var(--ongo);border-color:var(--go);font-weight:600}
+.cal .today{outline:2px solid var(--acc)}
+.cal .fut{opacity:.4}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields label{display:grid;gap:4px;min-width:0;font-size:.9rem;color:var(--muted)}
+.fields input,.fields select{font:inherit;color:var(--fg);width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card)}
+dl{margin:0}dl div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:9px 0}
+dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+input[type=time]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--card)}
+#player{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 56px) 20px calc(env(safe-area-inset-bottom,0px) + 24px)}
+#player.rest{background:linear-gradient(var(--rest),var(--bg) 75%)}
+#time{font:700 clamp(7rem,40vw,12rem)/.9 var(--disp);font-variant-numeric:tabular-nums}
+#exname{font-size:2.4rem}#exhow{max-width:34ch}
+#bar{width:min(100%,360px);height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+#bar i{display:block;height:100%;background:var(--acc);width:0}
+#player .chips{justify-content:center}
+</style>
+<main>
+<header><h1>Allenamento in casa</h1><p class="muted" id="today"></p></header>
+
+<section class="card">
+  <div class="stat"><b id="streak">0</b><span id="streaktxt">giorni di fila</span></div>
+  <p id="nudge" class="muted"></p>
+</section>
+
+<section class="card">
+  <h2>Il tuo allenamento</h2>
+  <div class="chips" id="focus" role="group" aria-label="Zona"></div>
+  <div class="chips" id="level" role="group" aria-label="Livello"></div>
+  <p class="muted" id="plan"></p>
+  <button class="big" id="start">Inizia allenamento</button>
+  <ol id="list"></ol>
+  <p class="muted">Niente attrezzi. Se senti dolore o ti gira la testa, fermati.</p>
+</section>
+
+<section class="card">
+  <h2>Corpo e nutrizione</h2>
+  <div class="fields">
+    <label>Peso (kg)<input id="peso" type="number" inputmode="decimal" step="any"></label><label>Altezza (cm)<input id="altezza" type="number" inputmode="decimal" step="any"></label><label>Età<input id="eta" type="number" inputmode="decimal" step="any"></label>
+    <label>Sesso<select id="sesso"><option value="">Scegli</option><option value="m">Uomo</option><option value="f">Donna</option></select></label>
+    <label>Vita (cm, facoltativo)<input id="vita" type="number" inputmode="decimal" step="any"></label><label>Collo (cm, facoltativo)<input id="collo" type="number" inputmode="decimal" step="any"></label><label>Fianchi (cm, solo donne)<input id="fianchi" type="number" inputmode="decimal" step="any"></label>
+    <label>Giornata<select id="attivita"><option value="1.375">Poco movimento</option><option value="1.55">Abbastanza attiva</option><option value="1.725">Molto attiva</option></select></label>
+  </div>
+  <p id="bodymsg" class="muted"></p>
+  <dl id="body"></dl>
+  <p class="muted">Sono stime per adulti, non misure: lo scarto può essere di diversi punti. Non valgono in gravidanza. Per una dieta o se hai problemi di salute, rivolgiti a un medico o a un nutrizionista.</p>
+</section>
+
+<section class="card">
+  <h2>Ultime 4 settimane</h2>
+  <div class="cal" id="cal"></div>
+  <p class="muted" id="saved"></p>
+</section>
+
+<section class="card">
+  <h2>Promemoria giornaliero</h2>
+  <p>Scegli l'ora e aggiungi al calendario un avviso che si ripete ogni giorno. Suona anche con l'app chiusa.</p>
+  <div class="chips"><input type="time" id="ora" value="18:30" aria-label="Ora del promemoria"><button id="ics">Aggiungi al calendario</button></div>
+  <p class="muted" id="icsmsg">Se il calendario non si apre, sull'iPhone vai in Promemoria, crea "Allenati", imposta l'ora e scegli Ripeti: ogni giorno.</p>
+</section>
+</main>
+
+<div id="player" hidden>
+  <p class="muted" id="phase"></p>
+  <h2 id="exname"></h2>
+  <div id="time" role="timer"></div>
+  <p id="exhow"></p>
+  <div id="bar"><i></i></div>
+  <p class="muted" id="next"></p>
+  <div class="chips"><button id="pause">Pausa</button><button id="skip">Salta</button><button id="quit">Esci</button></div>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const E={
+jj:["Jumping jack","Salta aprendo gambe e braccia, poi richiudi. Atterra morbido."],
+sk:["Skip sul posto","Corri sul posto portando le ginocchia verso il petto."],
+mc:["Mountain climber","In posizione di plank, porta le ginocchia al petto alternandole."],
+bu:["Burpee","Accosciati, mani a terra, gambe indietro, ritorna e salta."],
+sq:["Squat","Piedi larghi quanto le spalle, scendi come per sederti, schiena dritta."],
+af:["Affondi alternati","Un passo avanti, scendi con entrambe le ginocchia a 90°, torna su."],
+po:["Ponte glutei","Sdraiato, piedi a terra, solleva il bacino e stringi i glutei."],
+ws:["Sedia al muro","Schiena al muro, ginocchia a 90°, resta fermo."],
+pu:["Piegamenti","Corpo in linea, petto verso terra. Se è duro, appoggia le ginocchia."],
+di:["Dip sulla sedia","Mani sul bordo di una sedia stabile, piega i gomiti e risali."],
+st:["Tocco spalle in plank","In plank a braccia tese, tocca una spalla con la mano opposta."],
+sm:["Superman","A pancia in giù, solleva insieme braccia e gambe, poi appoggia."],
+pl:["Plank","Appoggio su avambracci e punte, addome contratto, non inarcare."],
+cr:["Crunch","Sdraiato, ginocchia piegate, alza le spalle senza tirare il collo."],
+bi:["Bicicletta","Sdraiato, porta il gomito verso il ginocchio opposto, alternando."],
+db:["Dead bug","Sdraiato, distendi braccio e gamba opposti tenendo la schiena a terra."],
+ca:["Gatto e mucca","A quattro zampe, inarca e arrotonda lentamente la schiena."],
+fl:["Piegamento in avanti","In piedi, lascia scendere il busto con le ginocchia morbide."],
+fx:["Allungamento flessori","Un ginocchio a terra, spingi il bacino avanti. Cambia lato a metà."],
+bb:["Posizione del bambino","Seduto sui talloni, braccia distese avanti, respira."]};
+const F={"Tutto il corpo":["jj","sq","pu","pl","af","mc"],"Gambe e glutei":["sq","af","po","ws","jj","po"],"Petto e braccia":["pu","di","st","sm","pu","pl"],"Addome":["pl","cr","bi","db","mc","pl"],"Cardio":["jj","sk","mc","bu","sk","jj"],"Stretching":["ca","fl","fx","bb","po","ca"]};
+const L={Facile:[30,30,2],Medio:[40,20,3],Intenso:[45,15,4]};
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const ago=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d};
+
+let st={giorni:[],livello:"Facile",ora:"18:30"};
+try{Object.assign(st,JSON.parse(localStorage.getItem("diario"))||{})}catch(e){}
+let focus=["Tutto il corpo","Gambe e glutei","Petto e braccia","Stretching","Addome","Cardio","Tutto il corpo"][(new Date().getDay()+6)%7];
+let doc=null,ready=false,touched=false,pushDay=()=>{};
+const PF=["peso","altezza","eta","sesso","vita","collo","fianchi","attivita"];
+st.profilo=st.profilo||{};
+function fill(){PF.forEach(k=>$(k).value=st.profilo[k]??(k==="attivita"?"1.375":""))}
+function corpo(){
+  const p=st.profilo,w=+p.peso,h=+p.altezza,a=+p.eta,m=p.sesso==="m";
+  const out=$("body"),msg=$("bodymsg");out.replaceChildren();
+  if(a&&a<18){msg.textContent="Questi calcoli valgono solo per adulti.";return}
+  if(!(w>=35&&w<=250&&h>=120&&h<=230&&a>=18&&a<=100&&p.sesso)){msg.textContent="Inserisci peso, altezza, età e sesso per vedere i risultati.";return}
+  const bmi=w/(h/100)**2;
+  const v=+p.vita,c=+p.collo,f=+p.fianchi;
+  const giro=m?v-c:v+f-c;
+  const navy=v>0&&c>0&&(m||f>0)&&giro>0;
+  let g=navy?495/(m?1.0324-0.19077*Math.log10(giro)+0.15456*Math.log10(h):1.29579-0.35004*Math.log10(giro)+0.221*Math.log10(h))-450:1.2*bmi+0.23*a-(m?10.8:0)-5.4;
+  if(!(g>=3&&g<=60)){msg.textContent="Con questi numeri la stima non è affidabile. Controlla le misure.";return}
+  msg.textContent=navy?"Stima dalle circonferenze (metodo US Navy).":"Stima da peso, altezza, età e sesso. Aggiungi le circonferenze per affinarla.";
+  const base=10*w+6.25*h-5*a+(m?5:-161),n=x=>x.toLocaleString("it-IT",{maximumFractionDigits:1});
+  [["Massa grassa",`${n(w*g/100)} kg (${n(g)}%)`],["Massa magra",`${n(w-w*g/100)} kg`],["Indice di massa corporea",n(bmi)],
+   ["Consumo a riposo",`${n(Math.round(base))} kcal al giorno`],["Consumo totale stimato",`${n(Math.round(base*(+p.attivita||1.375)/10)*10)} kcal al giorno`],
+   ["Proteine indicative",`${Math.round(w*1.2)}–${Math.round(w*1.6)} g al giorno`]].forEach(([k,val])=>{
+    const d=document.createElement("div"),t=document.createElement("dt"),dd=document.createElement("dd");t.textContent=k;dd.textContent=val;d.append(t,dd);out.append(d)});
+}
+function save(){
+  try{localStorage.setItem("diario",JSON.stringify(st))}catch(e){}
+  if(doc&&ready)doc.set({giorni:st.giorni,livello:st.livello,ora:st.ora,profilo:st.profilo}).catch(()=>{$("saved").textContent="Salvato solo su questo dispositivo."});
+}
+
+function chips(box,names,cur,pick){
+  box.replaceChildren(...names.map(n=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",n===cur);b.onclick=()=>pick(n);return b}));
+}
+function render(){
+  $("today").textContent=new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});
+  chips($("focus"),Object.keys(F),focus,n=>{focus=n;render()});
+  chips($("level"),Object.keys(L),st.livello,n=>{st.livello=n;save();render()});
+  const [w,r,g]=L[st.livello];
+  $("plan").textContent=`${g} giri da ${F[focus].length} esercizi · ${w}″ lavoro, ${r}″ recupero · circa ${Math.round(g*F[focus].length*(w+r)/60)} minuti`;
+  $("list").replaceChildren(...F[focus].map(k=>{const li=document.createElement("li");li.innerHTML=`<details><summary><span></span><span>${w}″</span></summary><p></p></details>`;li.querySelector("span").textContent=E[k][0];li.querySelector("p").textContent=E[k][1];return li}));
+  const set=new Set(st.giorni),done=set.has(iso(ago(0)));
+  let n=0;for(let i=done?0:1;set.has(iso(ago(i)));i++)n++;
+  $("streak").textContent=n;$("streaktxt").textContent=n===1?"giorno di fila":"giorni di fila";
+  $("nudge").textContent=done?"Allenamento di oggi fatto. A domani!":"Oggi non ti sei ancora allenato.";
+  const cells=["L","M","M","G","V","S","D"].map(x=>{const s=document.createElement("span");s.className="h";s.textContent=x;return s});
+  const dow=(new Date().getDay()+6)%7;
+  for(let i=0;i<28;i++){const off=21+dow-i,d=ago(off),s=document.createElement("span");s.textContent=d.getDate();
+    s.className=[set.has(iso(d))?"done":"",off===0?"today":"",off<0?"fut":""].join(" ");
+    if(set.has(iso(d)))s.title="Allenamento fatto";cells.push(s)}
+  $("cal").replaceChildren(...cells);
+}
+
+let steps=[],i=0,left=0,end=0,timer=null,paused=false,ac=null,lock=null;
+function beep(f){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.18)}catch(e){}}
+function show(){
+  const s=steps[i];
+  $("player").classList.toggle("rest",s.rest);
+  $("phase").textContent=s.label;
+  $("exname").textContent=s.rest?"Recupera":E[s.k][0];
+  $("exhow").textContent=s.rest?"":E[s.k][1];
+  const nx=steps.slice(i+1).find(x=>!x.rest);
+  $("next").textContent=nx?"Prossimo: "+E[nx.k][0]:"Ultimo esercizio";
+  tickUI();
+}
+function tickUI(){$("time").textContent=Math.ceil(left/1000);$("bar").firstChild.style.width=(100*i/steps.length)+"%"}
+function go(n){i=n;if(i>=steps.length)return finish();left=steps[i].sec*1000;end=Date.now()+left;beep(steps[i].rest?440:880);show()}
+function tick(){
+  if(paused)return;
+  const before=Math.ceil(left/1000);left=end-Date.now();
+  if(left<=0)return go(i+1);
+  const now=Math.ceil(left/1000);if(now<before&&now<=3)beep(660);
+  tickUI();
+}
+function stop(){clearInterval(timer);timer=null;$("player").hidden=true;if(lock){lock.release().catch(()=>{});lock=null}}
+function finish(){
+  stop();beep(1200);
+  const t=iso(new Date());if(!st.giorni.includes(t))st.giorni.push(t);
+  save();pushDay(t);render();scrollTo(0,0);
+}
+$("start").onclick=()=>{
+  const [w,r,g]=L[st.livello];steps=[{k:F[focus][0],sec:5,rest:true,label:"Preparati"}];
+  for(let a=0;a<g;a++)F[focus].forEach((k,j)=>{steps.push({k,sec:w,rest:false,label:`Giro ${a+1} di ${g} · esercizio ${j+1} di ${F[focus].length}`});
+    if(a<g-1||j<F[focus].length-1)steps.push({k,sec:r,rest:true,label:"Recupero"})});
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  navigator.wakeLock?.request("screen").then(l=>lock=l).catch(()=>{});
+  paused=false;$("pause").textContent="Pausa";$("player").hidden=false;go(0);timer=setInterval(tick,200);
+};
+$("pause").onclick=()=>{paused=!paused;if(!paused)end=Date.now()+left;$("pause").textContent=paused?"Riprendi":"Pausa"};
+$("skip").onclick=()=>{paused=false;$("pause").textContent="Pausa";go(i+1)};
+$("quit").onclick=stop;
+
+$("ora").value=st.ora;
+$("ora").onchange=()=>{if($("ora").value){st.ora=$("ora").value;save()}};
+PF.forEach(k=>$(k).addEventListener("input",()=>{st.profilo[k]=$(k).value;corpo()}));
+PF.forEach(k=>$(k).addEventListener("change",()=>{touched=true;save()}));
+fill();corpo();
+let dl=null;
+$("ics").onclick=async()=>{
+  const [h,m]=($("ora").value||"18:30").split(":");
+  const day=iso(new Date()).replaceAll("-",""),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Allenamento in casa//IT","BEGIN:VEVENT","UID:allenamento-giornaliero@casa","DTSTAMP:"+stamp,`DTSTART:${day}T${h}${m}00`,"DURATION:PT20M","RRULE:FREQ=DAILY","SUMMARY:Allenati! 💪","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:È ora di allenarsi","TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
+  if(!dl&&!window.claude){const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));l.download="promemoria-allenamento.ics";l.click();return}
+  if(!dl){$("icsmsg").textContent="Qui non posso creare il file. Sull'iPhone vai in Promemoria, crea \"Allenati\", imposta l'ora e scegli Ripeti: ogni giorno.";return}
+  try{await dl.save({filename:"promemoria-allenamento.ics",data:ics});$("icsmsg").textContent="File creato. Aprilo e conferma l'aggiunta al calendario."}
+  catch(e){$("icsmsg").textContent="File non salvato. Puoi riprovare, o creare il promemoria nell'app Promemoria con Ripeti: ogni giorno."}
+};
+
+render();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+(async()=>{
+  if(!window.claude?.use)return;
+  claude.use("downloads").then(d=>dl=d);
+  const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+  const id=await user?.id();
+  if(!db||!id){$("saved").textContent="I progressi restano solo su questo dispositivo.";return}
+  const dias=db.collection("data/users/"+id+"/g/d");
+  pushDay=g=>dias.doc(g).set({f:1}).catch(()=>{$("saved").textContent="Salvato solo su questo dispositivo."});
+  dias.onSnapshot(q=>{
+    const remote=q.docs.map(x=>x.id);
+    const add=remote.filter(x=>!st.giorni.includes(x));
+    if(add.length){st.giorni=[...new Set([...st.giorni,...add])].sort();try{localStorage.setItem("diario",JSON.stringify(st))}catch(e){}render()}
+    st.giorni.filter(x=>!remote.includes(x)).forEach(pushDay);
+  },()=>{});
+  doc=db.collection("data/users/"+id).doc("diario");
+  doc.onSnapshot(s=>{
+    const d=s.exists?s.data():null;
+    const local=st.giorni.length;
+    if(d){const merged=[...new Set([...st.giorni,...(d.giorni||[])])].sort();
+      if(!ready){st.livello=L[d.livello]?d.livello:st.livello;st.ora=d.ora||st.ora;$("ora").value=st.ora;if(d.profilo&&!touched){st.profilo={...d.profilo};fill();corpo()}}
+      const extra=merged.length>(d.giorni||[]).length||(!ready&&touched);st.giorni=merged;
+      if(!s.metadata?.fromCache){ready=true;if(extra)save()}
+    }else if(!s.metadata?.fromCache){ready=true;if(local||touched)save()}
+    render();
+  },()=>{$("saved").textContent="I progressi restano solo su questo dispositivo."});
+})();
+})();
+</script>
+
+</html>
